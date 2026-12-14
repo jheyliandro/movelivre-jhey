@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Agende sua avaliação fisioterapêutica gratuita na Clínica Movimento Livre, em Joinville."
+    />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>Avaliação gratuita | Movimento Livre</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="Movimento Livre, início">
+        <span class="brand-mark" aria-hidden="true">ml</span>
+        <span>movimento<span class="brand-light">livre</span></span>
+      </a>
+      <div class="topbar-location"><span aria-hidden="true"></span> Joinville, SC</div>
+    </header>
+
+    <main id="inicio">
+      <section class="campaign" aria-labelledby="campaign-title">
+        <div class="campaign-copy">
+          <p class="eyebrow"><span></span> Cuidado que começa por você</p>
+          <h1 id="campaign-title">Seu próximo passo é se <em>movimentar.</em></h1>
+          <p class="intro">
+            Agende uma avaliação fisioterapêutica gratuita. Nossa equipe entende o que
+            você está sentindo e combina com você o melhor caminho.
+          </p>
+
+          <div class="clinic-photo" role="img" aria-label="Fisioterapeuta acompanhando um exercício de mobilidade">
+            <div class="photo-caption">
+              <span class="photo-caption-mark" aria-hidden="true">+</span>
+              <span>Movimento com cuidado,<br />no seu ritmo.</span>
+            </div>
+          </div>
+
+          <div class="clinic-details" aria-label="Unidades da clínica">
+            <div><span class="detail-icon" aria-hidden="true">01</span><span><strong>Centro</strong><small>Joinville, SC</small></span></div>
+            <div><span class="detail-icon detail-icon-coral" aria-hidden="true">02</span><span><strong>América</strong><small>Joinville, SC</small></span></div>
+          </div>
+        </div>
+
+        <div class="form-column">
+          <div class="form-heading">
+            <div>
+              <p class="eyebrow">AVALIAÇÃO GRATUITA</p>
+              <h2>Vamos conversar?</h2>
+              <p>Preencha seus dados e a recepção retorna para você.</p>
+            </div>
+            <span class="form-step" aria-label="Formulário de solicitação">01 <i>/ 01</i></span>
+          </div>
+
+          <form id="request-form" novalidate>
+            <div class="field-grid">
+              <label class="field field-wide" for="nome">
+                <span>Seu nome</span>
+                <input id="nome" name="nome" autocomplete="name" placeholder="Ex.: Carlos Eduardo" required />
+              </label>
+              <label class="field" for="whatsapp">
+                <span>WhatsApp</span>
+                <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="(47) 99912-3456" required />
+              </label>
+              <label class="field" for="email">
+                <span>E-mail</span>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="voce@email.com" required />
+              </label>
+              <label class="field" for="unidade">
+                <span>Unidade de preferência</span>
+                <select id="unidade" name="unidade" required>
+                  <option value="" selected disabled>Selecione</option>
+                  <option value="centro">Centro</option>
+                  <option value="america">América</option>
+                </select>
+              </label>
+              <label class="field" for="queixa">
+                <span>O que você está sentindo?</span>
+                <select id="queixa" name="queixa" required>
+                  <option value="" selected disabled>Selecione</option>
+                  <option value="coluna">Coluna</option>
+                  <option value="joelho">Joelho</option>
+                  <option value="ombro">Ombro</option>
+                  <option value="pos-cirurgico">Pós-cirúrgico</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </label>
+              <label class="field" for="dor">
+                <span>Nível de dor <small>0 = sem dor · 10 = pior dor</small></span>
+                <input id="dor" name="dor" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="0 a 10" required />
+              </label>
+              <label class="field" for="periodo">
+                <span>Melhor período para contato</span>
+                <select id="periodo" name="periodo" required>
+                  <option value="" selected disabled>Selecione</option>
+                  <option value="manha">Manhã</option>
+                  <option value="tarde">Tarde</option>
+                  <option value="noite">Noite</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="honeypot" aria-hidden="true" tabindex="-1">
+              <span>Não preencha este campo</span>
+              <input name="website" type="text" autocomplete="off" tabindex="-1" />
+            </label>
+
+            <label class="consent" for="consentimento">
+              <input id="consentimento" name="consentimento" type="checkbox" value="sim" required />
+              <span class="checkmark" aria-hidden="true"></span>
+              <span>Autorizo o uso destes dados para que a clínica entre em contato sobre minha avaliação. <a href="#privacidade">Saiba como cuidamos dos seus dados.</a></span>
+            </label>
+
+            <button class="submit-button" type="submit">
+              <span>Solicitar avaliação gratuita</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+            <p class="privacy-note" id="privacidade">Seus dados são usados somente para organizar seu atendimento e retornar seu contato.</p>
+          </form>
+        </div>
+      </section>
+
+      <section class="response-times" aria-label="Prazos de retorno">
+        <div class="response-intro"><span class="response-spark" aria-hidden="true">✳</span><span><strong>Seu cuidado tem prioridade.</strong><small>Organizamos cada retorno de acordo com o que você está sentindo.</small></span></div>
+        <div class="response-item"><span class="priority-dot urgent"></span><span><strong>Precisa de atenção hoje?</strong><small>Ligamos ainda hoje.</small></span></div>
+        <div class="response-item"><span class="priority-dot priority"></span><span><strong>Precisa de retorno breve?</strong><small>Em até 1 dia útil.</small></span></div>
+        <div class="response-item"><span class="priority-dot routine"></span><span><strong>Está tudo mais tranquilo?</strong><small>Em até 3 dias úteis.</small></span></div>
+      </section>
+    </main>
+
+    <footer><span>Movimento Livre <span aria-hidden="true">·</span> Joinville, SC</span><span>Fisioterapia feita com atenção.</span></footer>
+  </body>
+</html>

@@ -1,0 +1,352 @@
+{
+  "name": "Movimento Livre | Avaliações e triagem",
+  "description": "Recebe pedidos da campanha, padroniza e valida os dados, bloqueia duplicados no mesmo dia, classifica a prioridade, registra no Google Sheets e avisa a recepção no Telegram para casos urgentes.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Campanha Movimento Livre\nWebhook de entrada para a página. Antes de ativar, configure as credenciais do Google Sheets e Telegram e informe o ID da planilha no nó de leitura e no de registro.",
+        "height": 180,
+        "width": 340
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0001",
+      "name": "Nota - Configuração inicial",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-900, -380]
+    },
+    {
+      "parameters": {
+        "content": "## Validação e prioridade\nO fluxo normaliza nome, e-mail, WhatsApp e dor. Sem consentimento, com dados inválidos ou com o campo isca preenchido, o pedido é recusado. Pós-cirúrgico ou dor 7-10 = urgente; dor 4-6 = prioritário; dor 0-3 = rotina.",
+        "height": 200,
+        "width": 360
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0002",
+      "name": "Nota - Regras de triagem",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-460, -380]
+    },
+    {
+      "parameters": {
+        "content": "## Registro e retorno\nA aba Pedidos é o registro e a fonte de consulta para bloquear outro pedido do mesmo WhatsApp no mesmo dia. O aviso urgente no Telegram contém apenas os dados necessários para a ligação. Use dados fictícios nos testes.",
+        "height": 180,
+        "width": 360
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0003",
+      "name": "Nota - Integrações e privacidade",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [20, -380]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "movimento-livre-avaliacao",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0004",
+      "name": "Webhook - Receber pedido da campanha",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-900, 0],
+      "webhookId": "f9433226-cf29-48ce-8f5a-9c52ba1a0020"
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body && typeof incoming.body === 'object' ? incoming.body : incoming;\nconst text = (value) => String(value ?? '').trim().replace(/\\s+/g, ' ');\nconst rawName = text(body.nome);\nconst nome = rawName.toLocaleLowerCase('pt-BR').replace(/(^|\\s)\\p{L}/gu, (part) => part.toLocaleUpperCase('pt-BR'));\nconst email = text(body.email).toLowerCase();\nconst whatsapp = String(body.whatsapp ?? '').replace(/\\D/g, '');\nconst dorTexto = text(body.dor);\nconst dor = dorTexto === '' ? NaN : Number(dorTexto);\nconst unidade = text(body.unidade).toLowerCase();\nconst queixa = text(body.queixa).toLowerCase();\nconst periodo = text(body.periodo).toLowerCase();\nconst consentimento = body.consentimento === true || ['sim', 'true', '1', 'on'].includes(String(body.consentimento ?? '').toLowerCase());\nconst errors = [];\nif (!nome) errors.push('Informe seu nome.');\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.push('Informe um e-mail válido.');\nif (whatsapp.length < 10 || whatsapp.length > 13) errors.push('Informe um WhatsApp válido com DDD.');\nif (!['centro', 'america'].includes(unidade)) errors.push('Selecione uma unidade válida.');\nif (!['coluna', 'joelho', 'ombro', 'pos-cirurgico', 'outro'].includes(queixa)) errors.push('Selecione uma queixa válida.');\nif (!Number.isInteger(dor) || dor < 0 || dor > 10) errors.push('A dor precisa ser um número inteiro de 0 a 10.');\nif (!['manha', 'tarde', 'noite'].includes(periodo)) errors.push('Selecione um período válido para contato.');\nif (!consentimento) errors.push('O consentimento é obrigatório para enviar o pedido.');\nif (text(body.website)) errors.push('Não foi possível validar o pedido.');\nconst isValid = errors.length === 0;\nlet prioridade = '';\nlet message = errors.join(' ');\nif (isValid) {\n  prioridade = queixa === 'pos-cirurgico' || dor >= 7 ? 'urgente' : dor >= 4 ? 'prioritario' : 'rotina';\n  message = prioridade === 'urgente'\n    ? `Recebemos seu pedido, ${nome}! A clínica liga para você hoje.`\n    : prioridade === 'prioritario'\n      ? `Recebemos seu pedido, ${nome}! Retornamos em até 1 dia útil.`\n      : `Recebemos seu pedido, ${nome}! Retornamos em até 3 dias úteis.`;\n}\nconst agora = new Date();\nconst dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);\nreturn [{ json: { isValid, errors, message, nome, email, whatsapp, unidade, queixa, dor, periodo, consentimento: consentimento ? 'sim' : 'não', prioridade, dia, dataHora: agora.toISOString() } }];"
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0005",
+      "name": "Code - Padronizar e validar pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-660, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7ad00a0-fbad-4e8d-a48a-1258e5bb0010",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0006",
+      "name": "IF - Pedido válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-420, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: false, message: $json.message, errors: $json.errors } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0007",
+      "name": "Respond - Explicar dados inválidos",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-180, 180]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "COLE_O_ID_DA_PLANILHA_AQUI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Pedidos",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0008",
+      "name": "Google Sheets - Consultar pedidos do dia",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-180, -80],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Code - Padronizar e validar pedido').first().json;\nconst rows = $input.all().map((item) => item.json).filter((row) => Object.keys(row).length > 0);\nconst duplicate = rows.some((row) => String(row.whatsapp ?? '').replace(/\\D/g, '') === request.whatsapp && String(row.dia ?? '').slice(0, 10) === request.dia);\nreturn [{ json: { ...request, isDuplicate: duplicate, duplicateMessage: `Já recebemos um pedido deste WhatsApp hoje, ${request.nome}. A recepção dará continuidade ao primeiro pedido.` } }];"
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0009",
+      "name": "Code - Detectar duplicidade do dia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [60, -80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7ad00a0-fbad-4e8d-a48a-1258e5bb0011",
+              "leftValue": "={{ $json.isDuplicate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0010",
+      "name": "IF - WhatsApp já enviado hoje?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [300, -80]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: false, duplicate: true, message: $json.duplicateMessage } }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0011",
+      "name": "Respond - Avisar pedido repetido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [540, 100]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "COLE_O_ID_DA_PLANILHA_AQUI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Pedidos",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dataHora": "={{ $('Code - Detectar duplicidade do dia').first().json.dataHora }}",
+            "dia": "={{ $('Code - Detectar duplicidade do dia').first().json.dia }}",
+            "nome": "={{ $('Code - Detectar duplicidade do dia').first().json.nome }}",
+            "whatsapp": "={{ $('Code - Detectar duplicidade do dia').first().json.whatsapp }}",
+            "email": "={{ $('Code - Detectar duplicidade do dia').first().json.email }}",
+            "unidade": "={{ $('Code - Detectar duplicidade do dia').first().json.unidade }}",
+            "queixa": "={{ $('Code - Detectar duplicidade do dia').first().json.queixa }}",
+            "dor": "={{ $('Code - Detectar duplicidade do dia').first().json.dor }}",
+            "periodo": "={{ $('Code - Detectar duplicidade do dia').first().json.periodo }}",
+            "consentimento": "={{ $('Code - Detectar duplicidade do dia').first().json.consentimento }}",
+            "prioridade": "={{ $('Code - Detectar duplicidade do dia').first().json.prioridade }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0012",
+      "name": "Google Sheets - Registrar pedido",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [540, -180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7ad00a0-fbad-4e8d-a48a-1258e5bb0012",
+              "leftValue": "={{ $('Code - Detectar duplicidade do dia').first().json.prioridade }}",
+              "rightValue": "urgente",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0013",
+      "name": "IF - Prioridade urgente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [780, -180]
+    },
+    {
+      "parameters": {
+        "chatId": "PREENCHA_O_CHAT_ID_DA_RECEPCAO",
+        "text": "={{ `PRIORIDADE URGENTE | Movimento Livre\\nLigar hoje para ${$('Code - Detectar duplicidade do dia').first().json.nome} - ${$('Code - Detectar duplicidade do dia').first().json.whatsapp}. Unidade: ${$('Code - Detectar duplicidade do dia').first().json.unidade}.` }}",
+        "additionalFields": {}
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0014",
+      "name": "Telegram - Avisar recepção sobre urgência",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1020, -280]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, priority: 'urgente', message: $('Code - Detectar duplicidade do dia').first().json.message } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0015",
+      "name": "Respond - Confirmar pedido urgente",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, -280]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, priority: $('Code - Detectar duplicidade do dia').first().json.prioridade, message: $('Code - Detectar duplicidade do dia').first().json.message } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "014ad00a-fbad-4e8d-a48a-1258e5bb0016",
+      "name": "Respond - Confirmar pedido prioritário ou rotina",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, -80]
+    }
+  ],
+  "connections": {
+    "Webhook - Receber pedido da campanha": {
+      "main": [[{"node": "Code - Padronizar e validar pedido", "type": "main", "index": 0}]]
+    },
+    "Code - Padronizar e validar pedido": {
+      "main": [[{"node": "IF - Pedido válido?", "type": "main", "index": 0}]]
+    },
+    "IF - Pedido válido?": {
+      "main": [
+        [{"node": "Google Sheets - Consultar pedidos do dia", "type": "main", "index": 0}],
+        [{"node": "Respond - Explicar dados inválidos", "type": "main", "index": 0}]
+      ]
+    },
+    "Google Sheets - Consultar pedidos do dia": {
+      "main": [[{"node": "Code - Detectar duplicidade do dia", "type": "main", "index": 0}]]
+    },
+    "Code - Detectar duplicidade do dia": {
+      "main": [[{"node": "IF - WhatsApp já enviado hoje?", "type": "main", "index": 0}]]
+    },
+    "IF - WhatsApp já enviado hoje?": {
+      "main": [
+        [{"node": "Respond - Avisar pedido repetido", "type": "main", "index": 0}],
+        [{"node": "Google Sheets - Registrar pedido", "type": "main", "index": 0}]
+      ]
+    },
+    "Google Sheets - Registrar pedido": {
+      "main": [[{"node": "IF - Prioridade urgente?", "type": "main", "index": 0}]]
+    },
+    "IF - Prioridade urgente?": {
+      "main": [
+        [{"node": "Telegram - Avisar recepção sobre urgência", "type": "main", "index": 0}],
+        [{"node": "Respond - Confirmar pedido prioritário ou rotina", "type": "main", "index": 0}]
+      ]
+    },
+    "Telegram - Avisar recepção sobre urgência": {
+      "main": [[{"node": "Respond - Confirmar pedido urgente", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "versionId": "014ad00a-fbad-4e8d-a48a-1258e5bb0099",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "movimentoLivreAvaliacoes",
+  "tags": []
+}
